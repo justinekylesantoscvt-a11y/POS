@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        :root {
+            --primary-color: #ff9800;
+            --secondary-color: #2c3e50;
+            --bg-color: #f8f9fa;
+        }
+
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--bg-color); padding: 20px; color: var(--secondary-color); }
+        .pos-container { max-width: 600px; margin: auto; background: white; padding: 25px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        
+        .menu-card { background: #fff3e0; border-left: 5px solid var(--primary-color); padding: 10px 20px; border-radius: 8px; margin-bottom: 20px; }
+        .menu-card ul { list-style: none; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+        
+        .order-row { 
+            display: grid; grid-template-columns: 1fr 80px auto; gap: 10px; 
+            align-items: end; background: #fdfdfd; border: 1px solid #eee; 
+            padding: 15px; margin-bottom: 10px; border-radius: 8px; position: relative;
+        }
+
+        select, input { padding: 8px; border: 1px solid #ddd; border-radius: 5px; width: 100%; box-sizing: border-box; }
+        label { font-size: 0.8rem; font-weight: bold; color: #7f8c8d; text-transform: uppercase; }
+
+        .btn { border: none; border-radius: 5px; cursor: pointer; font-weight: bold; transition: 0.2s; }
+        .btn-add { background: var(--secondary-color); color: white; width: 100%; padding: 12px; margin-bottom: 20px; }
+        .btn-pay { background: var(--primary-color); color: white; width: 100%; padding: 15px; font-size: 1.1rem; }
+        .btn-remove { background: #ff5252; color: white; padding: 5px 10px; }
+        .btn:hover { opacity: 0.9; transform: translateY(-1px); }
+
+        .totals-section { background: #f1f2f6; padding: 20px; border-radius: 10px; margin-top: 20px; }
+        .total-text { font-size: 1.5rem; margin: 0; color: #27ae60; }
+        .change-text { font-size: 1.2rem; margin: 5px 0 0 0; color: #e67e22; }
+    </style>
+</head>
+<body>
+
+<div class="pos-container">
+    <div class="menu-card">
+        <h3>🍴 Menu Prices</h3>
+        <ul>
+            <li>🍔 Burger: ₱60</li>
+            <li>🍟 Fries: ₱50</li>
+            <li>🍡 Fishbol: ₱20</li>
+            <li>🍢 Kikiam: ₱25</li>
+        </ul>
+    </div>
+
+    <button class="btn btn-add" onclick="addOrderRow()">+ Add Item to Order</button>
+
+    <div id="order-rows">
+        </div>
+
+    <div class="totals-section">
+        <div style="margin-bottom: 15px;">
+            <label>Cash Received</label>
+            <input type="number" id="cashInput" placeholder="Enter amount" oninput="calculateChange()">
+        </div>
+        
+        <h3 class="total-text" id="displayTotal">Total: ₱0.00</h3>
+        <h3 class="change-text" id="displayChange">Change: ₱0.00</h3>
+    </div>
+
+    <button class="btn btn-pay" style="margin-top:20px" onclick="finalizeTransaction()">Finalize Order & Reset</button>
+</div>
+
+<script>
+    const menu = {
+        "0": { name: "Select Item", price: 0 },
+        "60": { name: "Burger", price: 60 },
+        "50": { name: "Fries", price: 50 },
+        "20": { name: "Fishbol", price: 20 },
+        "25": { name: "Kikiam", price: 25 }
+    };
+
+    let grandTotal = 0;
+
+    function addOrderRow() {
+        const container = document.getElementById("order-rows");
+        const rowId = Date.now(); // Unique ID for each row
+
+        const rowDiv = document.createElement("div");
+        rowDiv.className = "order-row";
+        rowDiv.id = `row-${rowId}`;
+
+        rowDiv.innerHTML = `
+            <div>
+                <label>Choice</label>
+                <select class="food-select" onchange="updateTotal()">
+                    <option value="0">-- Choose --</option>
+                    <option value="60">Burger (₱60)</option>
+                    <option value="50">Fries (₱50)</option>
+                    <option value="20">Fishbol (₱20)</option>
+                    <option value="25">Kikiam (₱25)</option>
+                </select>
+            </div>
+            <div>
+                <label>Qty</label>
+                <input type="number" class="qty-input" value="1" min="1" oninput="updateTotal()">
+            </div>
+            <button class="btn btn-remove" onclick="removeRow(${rowId})">Remove</button>
+        `;
+
+        container.appendChild(rowDiv);
+        updateTotal();
+    }
+
+    function removeRow(id) {
+        const row = document.getElementById(`row-${id}`);
+        row.remove();
+        updateTotal();
+    }
+
+    function updateTotal() {
+        let total = 0;
+        const selects = document.querySelectorAll(".food-select");
+        const qtys = document.querySelectorAll(".qty-input");
+
+        selects.forEach((select, index) => {
+            const price = parseFloat(select.value) || 0;
+            const quantity = parseFloat(qtys[index].value) || 0;
+            total += price * quantity;
+        });
+
+        grandTotal = total;
+        document.getElementById("displayTotal").innerText = `Total: ₱${grandTotal.toFixed(2)}`;
+        calculateChange();
+    }
+
+    function calculateChange() {
+        const cash = parseFloat(document.getElementById("cashInput").value) || 0;
+        const displayChange = document.getElementById("displayChange");
+
+        if (cash === 0) {
+            displayChange.innerText = "Change: ₱0.00";
+            return;
+        }
+
+        const change = cash - grandTotal;
+        displayChange.innerText = `Change: ₱${change.toFixed(2)}`;
+        
+        // Visual cue for insufficient funds
+        displayChange.style.color = change < 0 ? "#ff5252" : "#e67e22";
+    }
+
+    function finalizeTransaction() {
+        const cash = parseFloat(document.getElementById("cashInput").value) || 0;
+
+        if (grandTotal === 0) {
+            alert("Please add some items first!");
+            return;
+        }
+
+        if (cash < grandTotal) {
+            alert("Insufficient cash! Customer still owes ₱" + (grandTotal - cash));
+            return;
+        }
+
+        alert(`Transaction Successful!\nTotal: ₱${grandTotal}\nChange: ₱${cash - grandTotal}\n\nThank you!`);
+        
+        // Reset System
+        document.getElementById("order-rows").innerHTML = "";
+        document.getElementById("cashInput").value = "";
+        addOrderRow(); // Add one fresh row
+    }
+
+    // Initialize with one row
+    addOrderRow();
+</script>
+
+</body>
+</html>
